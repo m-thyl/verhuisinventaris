@@ -1,0 +1,27 @@
+# Verhuisinventaris gebruiken
+
+Kies **Starten** en daarna **Open webinterface**. Je kunt de inventaris ook via **Tonen in zijbalk** openen. De app is direct klaar voor gebruik.
+
+## Dozen inpakken
+
+- Kies **Doos toevoegen**. De eerste doos krijgt nummer 1. Elke volgende doos krijgt een hoger nummer. Het nummer blijft bij de doos als je items of de indeling wijzigt.
+- Typ de naam van een item en druk op **Enter** of **Toevoegen**. Herhaal dit voor ieder volgend item. Met **Wijzig** naast een item kun je de naam corrigeren of het item verwijderen.
+- Een lege doos kun je verwijderen. Haar nummer blijft gereserveerd, ook na een herstart.
+
+## Ruimtes en categorieën
+
+Via **Indeling** in de bovenbalk maak je ruimtes en categorieën aan. De namen zijn vrij te kiezen, bijvoorbeeld *Woonkamer* als ruimte of *Textiel* als categorie. Bij elke naam staat aan hoeveel dozen hij gekoppeld is.
+
+Open een doos en kies **Indeling wijzigen**. Vink alle toepasselijke namen aan. Je mag beide groepen leeg laten. Je kunt in dit scherm ook een nieuwe naam typen en meteen **Koppelen**. Door een vinkje uit te zetten haal je die koppeling weg. Wijzigingen worden direct opgeslagen.
+
+Via **Wijzig** in het indelingsoverzicht pas je een naam aan in alle gekoppelde dozen. Een ongebruikte ruimte of categorie kun je daar ook verwijderen.
+
+## Spullen terugvinden
+
+Typ bij **Zoek een item** de hele naam of een deel ervan. Hoofdletters en accenten maken geen verschil. Bij ieder gevonden doosnummer zie je de overeenkomende items. Komt een item in meerdere dozen voor, dan zie je al die dozen.
+
+Selecteer desgewenst een ruimte, een categorie of beide. Met beide filters zie je de dozen die aan beide keuzes voldoen. De zoekbalk werkt ook binnen die selectie. **Wis zoekopdracht en filters** brengt het volledige overzicht terug.
+
+## Opslag en back-ups
+
+Items, doosnummers en koppelingen worden opgeslagen in SQLite op `/data/verhuisinventaris.sqlite`, in de privéopslag van deze app. Herstarten en bijwerken behouden de gegevens. Selecteer de app bij je Home Assistant-back-up. De Supervisor stopt de app kort tijdens die back-up, zodat de database consistent wordt gekopieerd. Om je inventaris terug te zetten, herstel je de app uit die back-up.
