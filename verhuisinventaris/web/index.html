@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Verhuisinventaris</title>
+  <link rel="icon" href="./icon.png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./ui.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="mast-inner">
+      <div class="brand"><img src="./icon.png" width="38" height="38" alt=""><span>Verhuisinventaris</span></div>
+      <nav aria-label="Hoofdnavigatie">
+        <button type="button" class="nav-button" id="nav-boxes" aria-current="page">Dozen</button>
+        <button type="button" class="nav-button" id="nav-labels">Indeling</button>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div id="load-error" class="error-strip" hidden>
+      <span role="alert" id="load-message"></span><button type="button" class="text-button" id="retry">Opnieuw laden</button>
+    </div>
+    <section id="boxes-view" aria-labelledby="boxes-title">
+      <div class="page-heading">
+        <div><h1 id="boxes-title">Mijn dozen</h1><p class="subtitle" id="totals">Inventaris laden…</p></div>
+        <button type="button" id="new-box" class="primary" disabled><span aria-hidden="true" class="plus">+</span>Doos toevoegen</button>
+      </div>
+      <div class="filter-panel">
+        <label class="filter-search"><span class="field-label">Zoek een item</span>
+          <span class="search-wrap"><span class="glass" aria-hidden="true"></span>
+            <input id="query" type="search" placeholder="Bijv. HDMI-kabel" autocomplete="off" enterkeyhint="search">
+          </span>
+        </label>
+        <label><span class="field-label">Ruimte</span><select id="room-filter"><option value="">Alle ruimtes</option></select></label>
+        <label><span class="field-label">Categorie</span><select id="category-filter"><option value="">Alle categorieën</option></select></label>
+      </div>
+      <div class="section-heading">
+        <h2 id="results-title" aria-live="polite">Dozenoverzicht</h2>
+        <button type="button" id="clear" class="text-button" hidden>Wis zoekopdracht en filters</button>
+      </div>
+      <div id="cards" class="card-grid" aria-labelledby="results-title"></div>
+    </section>
+    <section id="labels-view" aria-labelledby="labels-title" hidden>
+      <div class="page-heading"><div><h1 id="labels-title">Indeling</h1>
+        <p class="subtitle">Koppel een ruimte of categorie aan zoveel dozen als je wilt.</p>
+      </div></div>
+      <div id="catalog" class="catalog-grid"></div>
+    </section>
+    <p class="feedback" data-feedback role="status" hidden></p>
+  </main>
+  <dialog id="box-dialog" aria-labelledby="box-title">
+    <div class="sheet-header"><div class="sheet-identity"><img src="./icon.png" width="35" height="35" alt=""><h2 id="box-title"></h2></div>
+      <button type="button" class="close" id="close-box" aria-label="Doos sluiten">×</button></div>
+    <div class="sheet-content">
+      <div class="section-heading first"><h3>Indeling</h3>
+        <button type="button" class="text-button" id="toggle-links" aria-expanded="false" aria-controls="link-editor">Indeling wijzigen</button>
+      </div>
+      <div id="detail-tags" class="tags"></div>
+      <div id="link-editor" class="link-editor" hidden></div>
+      <div class="section-heading contents-heading"><h3>Inhoud</h3><span class="small-count" id="item-total"></span></div>
+      <form class="add-form" id="item-form">
+        <label class="sr-only" for="item-name">Nieuw item</label>
+        <input id="item-name" name="name" placeholder="Naam van het item" maxlength="200" required enterkeyhint="go" autocomplete="off">
+        <button class="primary" type="submit">Toevoegen</button>
+      </form>
+      <p class="feedback" data-feedback role="status" hidden></p>
+      <ul class="item-list" id="items"></ul>
+      <p class="hint" id="no-items" hidden>Deze doos is nog leeg.</p>
+      <div class="box-footer" id="empty-box-actions" hidden>
+        <button type="button" class="quiet-danger" id="remove-box">Lege doos verwijderen</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="edit-dialog" class="compact-sheet" aria-labelledby="edit-title">
+    <div class="sheet-header"><h2 id="edit-title"></h2><button type="button" class="close" id="close-edit" aria-label="Venster sluiten">×</button></div>
+    <form class="sheet-content" id="edit-form">
+      <label id="edit-fields"><span class="field-label">Naam</span><input id="edit-name" required autocomplete="off"></label>
+      <p id="confirmation" class="confirmation" hidden></p>
+      <p class="feedback" data-feedback role="status" hidden></p>
+      <div class="edit-actions">
+        <button type="button" class="quiet-danger" id="edit-remove">Verwijderen…</button>
+        <button type="button" class="secondary" id="cancel-edit">Annuleren</button>
+        <button type="submit" class="primary" id="save-edit">Opslaan</button>
+      </div>
+    </form>
+  </dialog>
+  <noscript>Schakel JavaScript in om je verhuisdozen te beheren.</noscript>
+</body>
+</html>
