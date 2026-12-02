@@ -25,3 +25,22 @@ Selecteer desgewenst een ruimte, een categorie of beide. Met beide filters zie j
 ## Opslag en back-ups
 
 Items, doosnummers en koppelingen worden opgeslagen in SQLite op `/data/verhuisinventaris.sqlite`, in de privéopslag van deze app. Herstarten en bijwerken behouden de gegevens. Selecteer de app bij je Home Assistant-back-up. De Supervisor stopt de app kort tijdens die back-up, zodat de database consistent wordt gekopieerd. Om je inventaris terug te zetten, herstel je de app uit die back-up.
+
+## Doel, breekbaar en primair
+
+Open een doos en kies één doel uit **Verkopen**, **Verhuizen**, **Weggeven**, **Weggooien** of **Twijfel**. Nieuwe en bestaande dozen beginnen met **Twijfel**. Vink **Breekbaar** en **Primair** onafhankelijk aan. Primair duidt dozen aan die je als eerste wilt uitpakken. In het dozenoverzicht kun je op elk kenmerk filteren.
+
+Bij de eerste update neemt de app bestaande categoriekoppelingen met de naam *Breekbaar* over als vinkje **Breekbaar**. *Primair* en *Eerst openen* worden overgenomen als **Primair**. Je oorspronkelijke categorieën blijven beschikbaar. Daarna beheer je de vinkjes apart.
+
+## Printen of offline meenemen
+
+Kies op **Dozen** de knop **Volledige inventaris (PDF)**. De PDF bevat alle dozen op nummer, hun doel, aangevinkte kenmerken, gekoppelde ruimtes, categorieën en alle items. Zoekopdrachten en filters op het scherm hebben geen invloed op de PDF.
+
+Op de iPhone kun je in Safari via **Deel → Druk af** printen of via **Deel → Bewaar in Bestanden → Op mijn iPhone** een offline exemplaar bewaren. Sla de PDF op terwijl je nog toegang tot Home Assistant hebt. Maak na wijzigingen een nieuwe PDF als je een actueel exemplaar wilt.
+
+## Update vanaf iPhone installeren
+
+1. Bewaar het pakket in de app Bestanden, tik op de ZIP en open de uitgepakte map.
+2. Open in Safari de GitHub-repository die al aan Home Assistant is gekoppeld. Ga naar de map `verhuisinventaris/web` en kies **Add file → Upload files → choose your files**. Selecteer in Bestanden de drie bestanden uit de gelijknamige map van de update en kies **Commit changes** op de standaardbranch.
+3. Ga op GitHub één niveau terug naar `verhuisinventaris`. Upload uit de gelijknamige map van het pakket deze zeven bestanden samen: `CHANGELOG.md`, `DOCS.md`, `Dockerfile`, `config.yaml`, `inventory.mjs`, `print_inventory.py` en `server.mjs`. Bevestig met **Commit changes** op dezelfde branch.
+4. Open in Home Assistant **Instellingen → Apps → App installeren → ⋮ → Controleren op updates**. Open vervolgens de bestaande app **Verhuisinventaris** en kies **Bijwerken** voor versie **1.1.0**. Je inventaris staat lokaal in de gegevensmap van de installatie.

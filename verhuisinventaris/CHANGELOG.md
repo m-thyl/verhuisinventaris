@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 1.1.0
+
+- Eén doel per doos en aparte vinkjes voor Breekbaar en Primair.
+- Dozen filteren op doel en kenmerken.
+- Volledig A4-overzicht als PDF om af te drukken of offline te bewaren.
+- Bestaande inventaris wordt bij de eerste start bijgewerkt.
+
 ## 1.0.0
 
 - Dozen met vaste, oplopende nummers en een handmatig bijgehouden inhoud.

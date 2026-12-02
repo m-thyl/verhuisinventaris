@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { InputError, Inventory } from './inventory.mjs';
@@ -12,6 +14,16 @@ const assets = new Map([
 function json(response, status, data) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   response.end(JSON.stringify(data));
+}
+
+function printInventory(snapshot) {
+  const script = fileURLToPath(new URL('./print_inventory.py', import.meta.url));
+  return new Promise((resolve, reject) => {
+    const child = execFile('python3', [script], { encoding: 'buffer', timeout: 60000, maxBuffer: 64 * 1024 * 1024 },
+      (error, stdout) => error ? reject(error) : resolve(stdout));
+    child.stdin.on('error', reject);
+    child.stdin.end(JSON.stringify(snapshot));
+  });
 }
 
 async function readJson(request) {
@@ -49,6 +61,16 @@ export function createInventoryServer(inventory, ingressPeer = '172.30.32.2') {
         if (asset) {
           response.writeHead(200, { 'Content-Type': asset.type, 'Content-Length': asset.bytes.length });
           return response.end(request.method === 'HEAD' ? undefined : asset.bytes);
+        }
+        if (path === '/api/inventaris.pdf') {
+          const bytes = await printInventory(inventory.snapshot());
+          const date = new Date().toISOString().slice(0, 10);
+          response.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
+          response.writeHead(200, {
+            'Content-Type': 'application/pdf', 'Content-Length': bytes.length,
+            'Content-Disposition': 'inline; filename="verhuisinventaris-' + date + '.pdf"',
+          });
+          return response.end(request.method === 'HEAD' ? undefined : bytes);
         }
         if (path === '/api/inventory') return json(response, 200, inventory.snapshot());
       }

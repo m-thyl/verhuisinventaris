@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 
+const goals = ['Verkopen', 'Verhuizen', 'Weggeven', 'Weggooien', 'Twijfel'];
+
 export class InputError extends Error {
   constructor(status, message) {
     super(message);
@@ -64,11 +66,28 @@ export class Inventory {
         result TEXT NOT NULL
       );
       COMMIT;`);
+    if (this.db.prepare('PRAGMA user_version').get().user_version === 0) {
+      this.db.exec(`
+        BEGIN IMMEDIATE;
+        ALTER TABLE boxes ADD COLUMN goal TEXT NOT NULL DEFAULT 'Twijfel'
+          CHECK (goal IN ('Verkopen', 'Verhuizen', 'Weggeven', 'Weggooien', 'Twijfel'));
+        ALTER TABLE boxes ADD COLUMN fragile INTEGER NOT NULL DEFAULT 0 CHECK (fragile IN (0,1));
+        ALTER TABLE boxes ADD COLUMN priority INTEGER NOT NULL DEFAULT 0 CHECK (priority IN (0,1));
+        UPDATE boxes SET fragile = 1 WHERE id IN (
+          SELECT box_id FROM box_labels JOIN labels ON label_id = labels.id
+          WHERE kind = 'category' AND name_key = 'breekbaar');
+        UPDATE boxes SET priority = 1 WHERE id IN (
+          SELECT box_id FROM box_labels JOIN labels ON label_id = labels.id
+          WHERE kind = 'category' AND name_key IN ('primair', 'eerst openen'));
+        PRAGMA user_version = 1;
+        COMMIT;`);
+    }
   }
 
   snapshot() {
-    const boxes = this.db.prepare('SELECT id FROM boxes ORDER BY id DESC').all()
-      .map(({ id }) => ({ id, labelIds: [], items: [] }));
+    const boxes = this.db.prepare('SELECT id, goal, fragile, priority FROM boxes ORDER BY id DESC').all()
+      .map(row => ({ id: row.id, goal: row.goal, fragile: Boolean(row.fragile),
+        priority: Boolean(row.priority), labelIds: [], items: [] }));
     const byId = new Map(boxes.map(box => [box.id, box]));
     for (const { box_id, label_id } of this.db.prepare('SELECT * FROM box_labels ORDER BY label_id').iterate()) {
       byId.get(box_id).labelIds.push(label_id);
@@ -79,7 +98,7 @@ export class Inventory {
     const labels = this.db.prepare('SELECT id, kind, name FROM labels ORDER BY id').all();
     const { revision } = this.db.prepare('SELECT COALESCE(MAX(rowid), 0) AS revision FROM changes').get();
     const sequence = this.db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'boxes'").get();
-    return { boxes, labels, revision, nextBoxNumber: (sequence?.seq || 0) + 1 };
+    return { boxes, labels, goals, revision, nextBoxNumber: (sequence?.seq || 0) + 1 };
   }
 
   // The change and its receipt commit together. A retried request returns the same result.
@@ -155,6 +174,20 @@ export class Inventory {
     switch (command.type) {
       case 'createBox':
         return { id: Number(this.db.prepare('INSERT INTO boxes DEFAULT VALUES').run().lastInsertRowid) };
+      case 'setBoxProperty': {
+        this.box(boxId);
+        const { field, value } = command;
+        if (field === 'goal' && goals.includes(value)) {
+          this.db.prepare('UPDATE boxes SET goal = ? WHERE id = ?').run(value, boxId);
+        } else if (['fragile', 'priority'].includes(field) && typeof value === 'boolean') {
+          const sql = field === 'fragile' ? 'UPDATE boxes SET fragile = ? WHERE id = ?'
+            : 'UPDATE boxes SET priority = ? WHERE id = ?';
+          this.db.prepare(sql).run(Number(value), boxId);
+        } else {
+          throw new InputError(400, 'Ongeldig doel of kenmerk.');
+        }
+        return {};
+      }
       case 'removeBox':
         this.box(boxId);
         if (this.db.prepare('SELECT 1 FROM items WHERE box_id = ? LIMIT 1').get(boxId)) {
