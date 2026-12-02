@@ -26,7 +26,10 @@
     <section id="boxes-view" aria-labelledby="boxes-title">
       <div class="page-heading">
         <div><h1 id="boxes-title">Mijn dozen</h1><p class="subtitle" id="totals">Inventaris laden…</p></div>
-        <button type="button" id="new-box" class="primary" disabled><span aria-hidden="true" class="plus">+</span>Doos toevoegen</button>
+        <div class="page-actions">
+          <a class="secondary pdf-link" href="./api/inventaris.pdf" target="_blank" rel="noopener">Volledige inventaris (PDF)</a>
+          <button type="button" id="new-box" class="primary" disabled><span aria-hidden="true" class="plus">+</span>Doos toevoegen</button>
+        </div>
       </div>
       <div class="filter-panel">
         <label class="filter-search"><span class="field-label">Zoek een item</span>
@@ -36,6 +39,11 @@
         </label>
         <label><span class="field-label">Ruimte</span><select id="room-filter"><option value="">Alle ruimtes</option></select></label>
         <label><span class="field-label">Categorie</span><select id="category-filter"><option value="">Alle categorieën</option></select></label>
+      </div>
+      <div class="box-options filter-options">
+        <label><span class="field-label">Doel</span><select id="goal-filter"><option value="">Alle doelen</option></select></label>
+        <label class="choice"><input type="checkbox" id="fragile-filter"> Breekbaar</label>
+        <label class="choice"><input type="checkbox" id="priority-filter"> Primair</label>
       </div>
       <div class="section-heading">
         <h2 id="results-title" aria-live="polite">Dozenoverzicht</h2>
@@ -48,6 +56,7 @@
         <p class="subtitle">Koppel een ruimte of categorie aan zoveel dozen als je wilt.</p>
       </div></div>
       <div id="catalog" class="catalog-grid"></div>
+      <section class="catalog-panel goal-panel"><h2>Doel</h2><p class="hint">Kies in elke doos één doel.</p><div id="goal-list" class="tags"></div></section>
     </section>
     <p class="feedback" data-feedback role="status" hidden></p>
   </main>
@@ -55,6 +64,11 @@
     <div class="sheet-header"><div class="sheet-identity"><img src="./icon.png" width="35" height="35" alt=""><h2 id="box-title"></h2></div>
       <button type="button" class="close" id="close-box" aria-label="Doos sluiten">×</button></div>
     <div class="sheet-content">
+      <div class="box-options detail-options">
+        <label><span class="field-label">Doel</span><select id="box-goal"></select></label>
+        <label class="choice"><input type="checkbox" id="box-fragile"> Breekbaar</label>
+        <label class="choice"><input type="checkbox" id="box-priority"> Primair</label>
+      </div>
       <div class="section-heading first"><h3>Indeling</h3>
         <button type="button" class="text-button" id="toggle-links" aria-expanded="false" aria-controls="link-editor">Indeling wijzigen</button>
       </div>

@@ -56,6 +56,13 @@ function accept(next) {
   $('new-box').disabled = false;
   $('totals').textContent = boxCount(inventory.boxes.length) + ' · ' +
     itemCount(inventory.boxes.reduce((count, box) => count + box.items.length, 0));
+  if (!$('box-goal').options.length) {
+    for (const goal of next.goals) {
+      $('box-goal').add(new Option(goal, goal));
+      $('goal-filter').add(new Option(goal, goal));
+      $('goal-list').append(el('span', 'tag goal', goal));
+    }
+  }
   renderFilters();
   renderCards();
   for (const group of groups.filter(group => !group.inBox)) renderGroup(group);
@@ -89,7 +96,7 @@ async function change(command) {
   const requestId = pendingKeys.get(key) || requestKey();
   pendingKeys.set(key, requestId);
   saving = true;
-  const controls = [...document.querySelectorAll('button[type="submit"]:enabled, #new-box:enabled, input[type="checkbox"]:enabled')];
+  const controls = [...document.querySelectorAll('button[type="submit"]:enabled, #new-box:enabled, #box-goal:enabled, input[type="checkbox"]:enabled')];
   for (const control of controls) control.disabled = true;
   try {
     const response = await fetch('./api/change', {
@@ -172,8 +179,11 @@ function boxCard(box, matching, query) {
     contents.id = contentsId;
     card.append(contents);
   }
-  if (box.labelIds.length) {
+  {
     const labels = el('span', 'tags');
+    labels.append(el('span', 'tag goal', box.goal));
+    if (box.fragile) labels.append(el('span', 'tag flag', 'Breekbaar'));
+    if (box.priority) labels.append(el('span', 'tag flag', 'Primair'));
     labels.append(...tags(box));
     card.append(labels);
   }
@@ -205,9 +215,13 @@ function renderCards() {
   const query = fold(raw);
   const room = Number($('room-filter').value);
   const category = Number($('category-filter').value);
-  const filtered = Boolean(query || room || category);
+  const goal = $('goal-filter').value;
+  const fragile = $('fragile-filter').checked;
+  const priority = $('priority-filter').checked;
+  const filtered = Boolean(query || room || category || goal || fragile || priority);
   const cards = [];
   for (const box of inventory.boxes) {
+    if ((goal && box.goal !== goal) || (fragile && !box.fragile) || (priority && !box.priority)) continue;
     if (room && !box.labelIds.includes(room)) continue;
     if (category && !box.labelIds.includes(category)) continue;
     const matching = query ? box.items.filter(item => fold(item.name).includes(query)) : null;
@@ -314,6 +328,9 @@ function renderBox() {
     if ($('box-dialog').open) $('box-dialog').close();
     return;
   }
+  $('box-goal').value = box.goal;
+  $('box-fragile').checked = box.fragile;
+  $('box-priority').checked = box.priority;
   $('box-title').textContent = 'Doos ' + box.id;
   $('toggle-links').textContent = linksOpen ? 'Klaar' : 'Indeling wijzigen';
   $('toggle-links').setAttribute('aria-expanded', String(linksOpen));
@@ -416,9 +433,21 @@ $('nav-boxes').addEventListener('click', () => navigate(false));
 $('nav-labels').addEventListener('click', () => navigate(true));
 $('query').addEventListener('input', renderCards);
 $('room-filter').addEventListener('change', renderCards);
-$('category-filter').addEventListener('change', renderCards);
+for (const id of ['category-filter', 'goal-filter', 'fragile-filter', 'priority-filter']) {
+  $(id).addEventListener('change', renderCards);
+}
+for (const field of ['goal', 'fragile', 'priority']) {
+  const input = $('box-' + field);
+  input.addEventListener('change', async () => {
+    const boxId = currentBoxId;
+    const value = field === 'goal' ? input.value : input.checked;
+    const result = await change({ type: 'setBoxProperty', boxId, field, value });
+    if (!result && currentBoxId === boxId) renderBox();
+  });
+}
 $('clear').addEventListener('click', () => {
-  for (const id of ['query', 'room-filter', 'category-filter']) $(id).value = '';
+  for (const id of ['query', 'room-filter', 'category-filter', 'goal-filter']) $(id).value = '';
+  $('fragile-filter').checked = $('priority-filter').checked = false;
   renderCards();
   $('query').focus();
 });
