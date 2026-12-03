@@ -548,7 +548,7 @@ for (const control of document.querySelectorAll('[data-export]')) {
     try {
       const mode = control.dataset.export;
       const response = await fetch('./api/export',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({mode,boxId:currentBoxId})});
+        body:JSON.stringify({mode,boxId:currentBoxId,containerIds:mode === 'containers' ? [...selections.container] : undefined})});
       if (!response.ok) throw new Error();
       const filename = response.headers.get('Content-Disposition').split('"')[1];
       const link = el('a','secondary saved-pdf','Download PDF');

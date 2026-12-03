@@ -40,9 +40,7 @@ def write_report(data, output):
     if data.get('etiketten') and boxes:
         story = []
         heading.fontSize, heading.leading = 22, 27
-    for index, box in enumerate(boxes):
-        if index and data.get('etiketten'):
-            story.append(PageBreak())
+    def append_box(box):
         rows = [[Paragraph(f"Doos {box['number']}  ·  {escape(box['goal'])}", heading)]]
         attached = [labels[i] for i in box['labelIds']]
         container = labels.get(box.get('containerId'))
@@ -65,7 +63,38 @@ def write_report(data, output):
                                     ('BOTTOMPADDING', (0,0), (-1,-1), 3),
                                 ])), Spacer(1, 9)])
 
-    if loose:
+    if 'containerIds' in data:
+        selected = set(data['containerIds'])
+        groups = [(label['id'], label['name']) for label in labels.values()
+                  if label['kind'] == 'container' and (not selected or label['id'] in selected)]
+        groups.sort(key=lambda group: group[1].casefold())
+        if not selected and any(item.get('containerId') is None for item in [*boxes, *loose]):
+            groups.append((None, 'Zonder container'))
+        story = []
+        for index, (container_id, name) in enumerate(groups):
+            if index:
+                story.append(PageBreak())
+            packed = [box for box in boxes if box.get('containerId') == container_id]
+            unpacked = [item for item in loose if item['containerId'] == container_id]
+            story.extend([Paragraph(escape(name), title),
+                          Paragraph(f'Containeroverzicht · {escape(created)}', body),
+                          Paragraph(f'Dozen: {len(packed)} · Losse items: {len(unpacked)}', body), Spacer(1, 10)])
+            for box in packed:
+                append_box(box)
+            if unpacked:
+                story.append(Paragraph('Losse items', heading))
+                story.extend(Paragraph('•  ' + escape(item['name']), body) for item in unpacked)
+            if not packed and not unpacked:
+                story.append(Paragraph('Deze container is leeg.', body))
+        if not groups:
+            story.append(Paragraph('Geen containers of inhoud geregistreerd.', body))
+    else:
+        for index, box in enumerate(boxes):
+            if index and data.get('etiketten'):
+                story.append(PageBreak())
+            append_box(box)
+
+    if loose and 'containerIds' not in data:
         story.append(Paragraph('Losse items per container', heading))
         by_container = {}
         for item in loose:

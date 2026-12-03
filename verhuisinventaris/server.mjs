@@ -77,16 +77,23 @@ export function createInventoryServer(inventory, ingressPeer = '172.30.32.2', ex
         if (path === '/api/inventory') return json(response, 200, inventory.snapshot());
       }
       if (request.method === 'POST' && path === '/api/export') {
-        const {mode,boxId} = await readJson(request);
-        if (!['overview','labels','box'].includes(mode)) throw new InputError(400,'Ongeldige export.');
+        const {mode,boxId,containerIds = []} = await readJson(request);
+        if (!['overview','labels','box','containers'].includes(mode)) throw new InputError(400,'Ongeldige export.');
         const data = inventory.snapshot();
         if (mode === 'box') {
           data.boxes = data.boxes.filter(box => box.id === boxId);
           if (!data.boxes.length) throw new InputError(404,'Deze doos bestaat niet meer.');
         }
-        data.etiketten = mode !== 'overview';
+        data.etiketten = mode === 'labels' || mode === 'box';
+        if (mode === 'containers') {
+          const known = new Set(data.labels.filter(label => label.kind === 'container').map(label => label.id));
+          if (!Array.isArray(containerIds) || !containerIds.every(id => known.has(id))) {
+            throw new InputError(400,'Ongeldige containerselectie.');
+          }
+          data.containerIds = containerIds;
+        }
         const filename = mode === 'box' ? 'doos-' + data.boxes[0].number + '.pdf' :
-          mode === 'labels' ? 'doosetiketten.pdf' : 'verhuisinventaris.pdf';
+          mode === 'containers' ? 'containeroverzicht.pdf' : mode === 'labels' ? 'doosetiketten.pdf' : 'verhuisinventaris.pdf';
         const bytes = await printInventory(data);
         const dir = exportDir;
         const created = await mkdir(dir,{recursive:true});

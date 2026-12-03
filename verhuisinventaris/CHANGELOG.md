@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.3.1
+
+- Print een overzicht per container met dozen, doosinhoud en losse items.
+
 ## 1.3.0
 
 - Containers voor dozen en losse items, beheerbare indicatoren en gecombineerde meerkeuzefilters.

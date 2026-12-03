@@ -43,3 +43,5 @@ Maak onder **Instellingen → Containers** vrije namen aan, bijvoorbeeld *Rolkoo
 Onder **Instellingen → Indicatoren** kun je vinkjes toevoegen, hernoemen en verwijderen. Verwijderen wist na bevestiging ook de betreffende vinkjes op dozen. De upgrade neemt bestaande vinkjes voor Breekbaar en Primair over.
 
 Open een filter in **Overzicht** en vink een of meer waarden aan. Binnen een groep is één overeenkomst voldoende. Verschillende groepen moeten allemaal overeenkomen. Losse items zijn doorzoekbaar op naam en container. Doosgebonden filters tonen uitsluitend dozen. De volledige overzichts-PDF bevat ook alle losse items, gegroepeerd per container.
+
+Kies **Overzicht → Containeroverzicht (PDF)** voor een laadlijst per container. Alleen het containerfilter bepaalt welke containers worden afgedrukt. Zonder selectie bevat de PDF alle containers, met ongekoppelde spullen apart. Elke container begint op een nieuw blad. De export staat in `/share/verhuisinventaris/containeroverzicht.pdf`.
