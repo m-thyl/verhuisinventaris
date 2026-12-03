@@ -104,6 +104,31 @@ export class Inventory {
         for (const name of goals) add.run(name,keyOf(name));
         this.db.exec('UPDATE boxes SET purpose_id = (SELECT id FROM purposes WHERE name = boxes.goal); PRAGMA user_version = 2');
       }
+      if (this.db.prepare('PRAGMA user_version').get().user_version === 2) {
+        this.db.exec(`
+          ALTER TABLE box_labels RENAME TO old_links;
+          ALTER TABLE labels RENAME TO old_labels;
+          CREATE TABLE labels (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL CHECK(kind IN ('room','category','indicator','container')),
+            name TEXT NOT NULL, name_key TEXT NOT NULL, legacy TEXT UNIQUE, UNIQUE(kind,name_key));
+          INSERT INTO labels(id,kind,name,name_key) SELECT id,kind,name,name_key FROM old_labels;
+          UPDATE sqlite_sequence SET seq=MAX(seq,COALESCE((SELECT seq FROM sqlite_sequence WHERE name='old_labels'),0)) WHERE name='labels';
+          CREATE TABLE box_labels (
+            box_id INTEGER NOT NULL REFERENCES boxes(id) ON DELETE CASCADE,
+            label_id INTEGER NOT NULL REFERENCES labels(id) ON DELETE CASCADE, PRIMARY KEY(box_id,label_id));
+          INSERT INTO box_labels SELECT box_id,label_id FROM old_links;
+          DROP TABLE old_links;
+          DROP TABLE old_labels;
+          CREATE INDEX by_label ON box_labels(label_id);
+          ALTER TABLE boxes ADD COLUMN containerId INTEGER REFERENCES labels(id);
+          CREATE TABLE loose_items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+            containerId INTEGER REFERENCES labels(id));
+          INSERT INTO labels(kind,name,name_key,legacy) VALUES
+            ('indicator','Breekbaar','breekbaar','fragile'),('indicator','Primair','primair','priority');
+          INSERT INTO box_labels SELECT boxes.id,labels.id FROM boxes JOIN labels
+            ON (labels.legacy='fragile' AND boxes.fragile=1) OR (labels.legacy='priority' AND boxes.priority=1);
+          PRAGMA user_version=3;`);
+      }
       this.db.exec('COMMIT');
     } catch (error) {
       this.db.exec('ROLLBACK');
@@ -119,7 +144,7 @@ export class Inventory {
 
   snapshot() {
     const purposes = this.db.prepare('SELECT id,name FROM purposes ORDER BY id').all();
-    const boxes = this.db.prepare(`SELECT boxes.id, number, purposes.name AS goal, fragile, priority
+    const boxes = this.db.prepare(`SELECT boxes.id, number, containerId, purpose_id AS goalId, purposes.name AS goal, fragile, priority
       FROM boxes JOIN purposes ON purpose_id = purposes.id ORDER BY number DESC`).all()
       .map(row => ({ ...row, fragile: Boolean(row.fragile), priority: Boolean(row.priority), labelIds: [], items: [] }));
     const byId = new Map(boxes.map(box => [box.id, box]));
@@ -129,9 +154,15 @@ export class Inventory {
     for (const { id, box_id, name } of this.db.prepare('SELECT id, box_id, name FROM items ORDER BY id').iterate()) {
       byId.get(box_id).items.push({ id, name });
     }
-    const labels = this.db.prepare('SELECT id, kind, name FROM labels ORDER BY id').all();
+    const labels = this.db.prepare('SELECT id, kind, name, legacy FROM labels ORDER BY id').all();
     const { revision } = this.db.prepare('SELECT COALESCE(MAX(rowid), 0) AS revision FROM changes').get();
-    return { boxes, labels, purposes, goals: purposes.map(p => p.name), revision, nextBoxNumber: this.nextNumber() };
+    const looseItems = this.db.prepare('SELECT * FROM loose_items ORDER BY id').all();
+    const flags = new Map(labels.filter(label => label.legacy).map(label => [label.legacy,label.id]));
+    for (const box of boxes) {
+      box.fragile = box.labelIds.includes(flags.get('fragile'));
+      box.priority = box.labelIds.includes(flags.get('priority'));
+    }
+    return { boxes, looseItems, labels, purposes, goals: purposes.map(p => p.name), revision, nextBoxNumber: this.nextNumber() };
   }
 
   // The change and its receipt commit together. A retried request returns the same result.
@@ -181,6 +212,13 @@ export class Inventory {
     return item;
   }
 
+  checkLoose(command) {
+    const item = this.db.prepare('SELECT name,containerId FROM loose_items WHERE id=?').get(validId(command.itemId));
+    if (!item) throw new InputError(404,'Dit losse item bestaat niet meer.');
+    checkOriginal(item,command.expectedName);
+    if (item.containerId !== command.expectedContainer) throw new InputError(409,'De container is intussen gewijzigd.');
+  }
+
   attach(boxId, labelId) {
     this.db.prepare('INSERT INTO box_labels (box_id, label_id) VALUES (?, ?) ON CONFLICT DO NOTHING')
       .run(boxId, labelId);
@@ -188,13 +226,14 @@ export class Inventory {
 
   addLabel(command) {
     const { kind, boxId } = command;
-    if (!['room', 'category'].includes(kind)) throw new InputError(400, 'Kies een ruimte of categorie.');
+    if (!['room', 'category', 'container','indicator'].includes(kind)) throw new InputError(400, 'Kies een ruimte of categorie.');
+    if (boxId !== undefined && kind === 'container') throw new InputError(400,'Kies de container via het containerveld.');
     if (boxId !== undefined) this.box(boxId);
     const name = nameOf(command.name, 80);
     const key = keyOf(name);
     const existing = this.db.prepare('SELECT id FROM labels WHERE kind = ? AND name_key = ?').get(kind, key);
     if (existing && boxId === undefined) {
-      throw new InputError(409, kind === 'room' ? 'Deze ruimte bestaat al.' : 'Deze categorie bestaat al.');
+      throw new InputError(409, 'Deze naam bestaat al.');
     }
     const id = existing?.id ?? Number(this.db.prepare('INSERT INTO labels(kind, name, name_key) VALUES (?, ?, ?)')
       .run(kind, name, key).lastInsertRowid);
@@ -240,9 +279,10 @@ export class Inventory {
         if (field === 'goal' && typeof value === 'string' && this.db.prepare('SELECT 1 FROM purposes WHERE name=?').get(value)) {
           this.db.prepare('UPDATE boxes SET purpose_id = (SELECT id FROM purposes WHERE name=?) WHERE id = ?').run(value, boxId);
         } else if (['fragile', 'priority'].includes(field) && typeof value === 'boolean') {
-          const sql = field === 'fragile' ? 'UPDATE boxes SET fragile = ? WHERE id = ?'
-            : 'UPDATE boxes SET priority = ? WHERE id = ?';
-          this.db.prepare(sql).run(Number(value), boxId);
+          const label = this.db.prepare('SELECT id FROM labels WHERE legacy=?').get(field);
+          if (!label) throw new InputError(409,'Deze indicator is verwijderd.');
+          if (value) this.attach(boxId,label.id);
+          else this.db.prepare('DELETE FROM box_labels WHERE box_id=? AND label_id=?').run(boxId,label.id);
         } else {
           throw new InputError(400, 'Ongeldig doel of kenmerk.');
         }
@@ -272,7 +312,7 @@ export class Inventory {
         return this.addLabel(command);
       case 'setLink':
         this.box(boxId);
-        this.label(labelId);
+        if (this.label(labelId).kind === 'container') throw new InputError(400,'Kies één container.');
         if (typeof command.selected !== 'boolean') throw new InputError(400, 'Ongeldige selectie.');
         if (command.selected) this.attach(boxId, labelId);
         else this.db.prepare('DELETE FROM box_labels WHERE box_id = ? AND label_id = ?').run(boxId, labelId);
@@ -288,9 +328,31 @@ export class Inventory {
         this.db.prepare('UPDATE labels SET name = ?, name_key = ? WHERE id = ?').run(name, key, labelId);
         return {};
       }
+      case 'setContainer':
+      case 'addLoose':
+      case 'editLoose': {
+        const containerId = command.containerId;
+        if (containerId !== null && this.label(containerId).kind !== 'container') throw new InputError(400,'Ongeldige container.');
+        if (command.type === 'setContainer') {
+          this.box(boxId);
+          this.db.prepare('UPDATE boxes SET containerId=? WHERE id=?').run(containerId,boxId);
+        } else if (command.type === 'addLoose') {
+          this.db.prepare('INSERT INTO loose_items(name,containerId) VALUES (?,?)').run(nameOf(command.name,200),containerId);
+        } else {
+          this.checkLoose(command);
+          this.db.prepare('UPDATE loose_items SET name=?,containerId=? WHERE id=?').run(nameOf(command.name,200),containerId,command.itemId);
+        }
+        return {};
+      }
+      case 'removeLoose':
+        this.checkLoose(command);
+        this.db.prepare('DELETE FROM loose_items WHERE id=?').run(itemId);
+        return {};
       case 'removeLabel':
         checkOriginal(this.label(labelId), command.expectedName);
-        if (this.db.prepare('SELECT 1 FROM box_labels WHERE label_id = ? LIMIT 1').get(labelId)) {
+        if (this.db.prepare('SELECT 1 FROM boxes WHERE containerId=? UNION ALL SELECT 1 FROM loose_items WHERE containerId=? LIMIT 1').get(labelId,labelId))
+          throw new InputError(409,'Verplaats of ontkoppel eerst de inhoud van de container.');
+        if (this.label(labelId).kind !== 'indicator' && this.db.prepare('SELECT 1 FROM box_labels WHERE label_id = ? LIMIT 1').get(labelId)) {
           throw new InputError(409, 'Ontkoppel deze naam eerst van de dozen waarin hij wordt gebruikt.');
         }
         this.db.prepare('DELETE FROM labels WHERE id = ?').run(labelId);

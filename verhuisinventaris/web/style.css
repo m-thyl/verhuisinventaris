@@ -169,3 +169,13 @@ dialog::backdrop { background: #10251e85; }
 .goal-panel { margin-top:16px; }
 .goal-panel .tags { margin-top:10px; }
 @media (max-width:480px) { .box-options > label:first-child { flex-basis:100%; } }
+.multi-filters {display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin-top:12px}
+.filter-group {background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;max-width:100%}
+.filter-group summary {cursor:pointer;font-weight:600}
+.filter-group .choice {display:flex;margin-top:6px}
+.tag.container,.tag.indicator {background:var(--tint);color:var(--action)}
+.loose-form {flex-wrap:wrap}
+.loose-form select,.loose-form input {width:auto;flex:1 1 175px;max-width:100%}
+#box-indicators {align-self:flex-end}
+.filter-panel .filter-search {grid-column:1 / -1}
+@media (max-width:430px) { .mast-inner {flex-wrap:wrap;padding-block:8px} }

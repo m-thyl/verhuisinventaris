@@ -14,8 +14,8 @@
     <div class="mast-inner">
       <div class="brand"><img src="./icon.png" width="38" height="38" alt=""><span>Verhuisinventaris</span></div>
       <nav aria-label="Hoofdnavigatie">
-        <button type="button" class="nav-button" id="nav-boxes" aria-current="page">Dozen</button>
-        <button type="button" class="nav-button" id="nav-labels">Indeling</button>
+        <button type="button" class="nav-button" id="nav-boxes" aria-current="page">Overzicht</button>
+        <button type="button" class="nav-button" id="nav-labels">Instellingen</button>
       </nav>
     </div>
   </header>
@@ -25,7 +25,7 @@
     </div>
     <section id="boxes-view" aria-labelledby="boxes-title">
       <div class="page-heading">
-        <div><h1 id="boxes-title">Mijn dozen</h1><p class="subtitle" id="totals">Inventaris laden…</p></div>
+        <div><h1 id="boxes-title">Overzicht</h1><p class="subtitle" id="totals">Inventaris laden…</p></div>
         <div class="page-actions">
           <button type="button" class="secondary" data-export="overview">Overzicht opslaan (PDF)</button>
           <button type="button" class="secondary" data-export="labels">Alle doosetiketten (PDF)</button>
@@ -38,23 +38,21 @@
             <input id="query" type="search" placeholder="Bijv. HDMI-kabel" autocomplete="off" enterkeyhint="search">
           </span>
         </label>
-        <label><span class="field-label">Ruimte</span><select id="room-filter"><option value="">Alle ruimtes</option></select></label>
-        <label><span class="field-label">Categorie</span><select id="category-filter"><option value="">Alle categorieën</option></select></label>
       </div>
-      <div class="box-options filter-options">
-        <label><span class="field-label">Doel</span><select id="goal-filter"><option value="">Alle doelen</option></select></label>
-        <label class="choice"><input type="checkbox" id="fragile-filter"> Breekbaar</label>
-        <label class="choice"><input type="checkbox" id="priority-filter"> Primair</label>
-      </div>
+      <div id="multi-filters" class="multi-filters"></div>
       <div class="section-heading">
         <h2 id="results-title" aria-live="polite">Dozenoverzicht</h2>
         <button type="button" id="clear" class="text-button" hidden>Wis zoekopdracht en filters</button>
       </div>
       <div id="cards" class="card-grid" aria-labelledby="results-title"></div>
     </section>
+    <section id="loose-view" aria-labelledby="loose-title"><div class="section-heading"><h2 id="loose-title">Losse items</h2></div>
+      <form class="add-form loose-form" id="loose-form"><input id="loose-name" required maxlength="200" placeholder="Naam van het losse item" aria-label="Naam van het losse item">
+        <select id="loose-container" aria-label="Container voor los item"></select><button type="submit" class="primary">Toevoegen</button></form>
+      <ul class="item-list" id="loose-list"></ul><p class="hint" id="loose-empty"></p></section>
     <section id="labels-view" aria-labelledby="labels-title" hidden>
-      <div class="page-heading"><div><h1 id="labels-title">Indeling</h1>
-        <p class="subtitle">Koppel een ruimte of categorie aan zoveel dozen als je wilt.</p>
+      <div class="page-heading"><div><h1 id="labels-title">Instellingen</h1>
+        <p class="subtitle">Beheer ruimtes, categorieën, doelen, containers en indicatoren.</p>
       </div></div>
       <div id="catalog" class="catalog-grid"></div>
       <section class="catalog-panel goal-panel"><h2>Doel</h2><p class="hint">Kies in elke doos één doel.</p><form class="add-form" id="goal-form"><input id="goal-name" required maxlength="80" aria-label="Nieuw doel" placeholder="Nieuw doel"><button type="submit" class="primary">Toevoegen</button></form><ul id="goal-list" class="name-list"></ul></section>
@@ -67,8 +65,8 @@
     <div class="sheet-content">
       <div class="box-options detail-options">
         <label><span class="field-label">Doel</span><select id="box-goal"></select></label>
-        <label class="choice"><input type="checkbox" id="box-fragile"> Breekbaar</label>
-        <label class="choice"><input type="checkbox" id="box-priority"> Primair</label>
+        <label><span class="field-label">Container</span><select id="box-container"></select></label>
+        <div class="choices" id="box-indicators"></div>
       </div>
       <div class="section-heading first"><h3>Indeling</h3>
         <button type="button" class="text-button" id="toggle-links" aria-expanded="false" aria-controls="link-editor">Indeling wijzigen</button>
@@ -94,6 +92,7 @@
     <div class="sheet-header"><h2 id="edit-title"></h2><button type="button" class="close" id="close-edit" aria-label="Venster sluiten">×</button></div>
     <form class="sheet-content" id="edit-form">
       <label id="edit-fields"><span class="field-label">Naam</span><input id="edit-name" required autocomplete="off"></label>
+      <label id="loose-edit-field" hidden><span class="field-label">Container</span><select id="loose-edit-container"></select></label>
       <p id="confirmation" class="confirmation" hidden></p>
       <p class="feedback" data-feedback role="status" hidden></p>
       <div class="edit-actions">

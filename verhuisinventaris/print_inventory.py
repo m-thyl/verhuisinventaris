@@ -29,7 +29,8 @@ def write_report(data, output):
     boxes = sorted(data['boxes'], key=lambda box: box['number'])
     labels = {label['id']: label for label in data['labels']}
     created = datetime.now().astimezone().strftime('%d-%m-%Y %H:%M %Z')
-    count = sum(len(box['items']) for box in boxes)
+    loose = data.get('looseItems', []) if not data.get('etiketten') else []
+    count = sum(len(box['items']) for box in boxes) + len(loose)
     story = [Paragraph('Verhuisinventaris', title),
              Paragraph(f"Volledig overzicht · {len(boxes)} {'doos' if len(boxes)==1 else 'dozen'} · "
                        f"{count} {'item' if count==1 else 'items'} · {escape(created)}", body),
@@ -42,11 +43,11 @@ def write_report(data, output):
     for index, box in enumerate(boxes):
         if index and data.get('etiketten'):
             story.append(PageBreak())
-        flags = [name for key, name in [('fragile', 'Breekbaar'), ('priority', 'Primair')] if box[key]]
-        rows = [[Paragraph(f"Doos {box['number']}  ·  {escape(box['goal'])}" +
-                           ''.join('  ·  ' + name for name in flags), heading)]]
+        rows = [[Paragraph(f"Doos {box['number']}  ·  {escape(box['goal'])}", heading)]]
         attached = [labels[i] for i in box['labelIds']]
-        for kind, caption in [('room', 'Ruimtes'), ('category', 'Categorieën')]:
+        container = labels.get(box.get('containerId'))
+        rows.append([Paragraph('<b>Container</b>  ' + (escape(container['name']) if container else '—'), body)])
+        for kind, caption in [('indicator', 'Indicatoren'), ('room', 'Ruimtes'), ('category', 'Categorieën')]:
             names = sorted((label['name'] for label in attached if label['kind'] == kind), key=str.casefold)
             # Bound each row so even boxes with hundreds of labels paginate cleanly.
             for start in range(0, max(1, len(names)), 4):
@@ -63,6 +64,17 @@ def write_report(data, output):
                                     ('TOPPADDING', (0,0), (-1,-1), 3),
                                     ('BOTTOMPADDING', (0,0), (-1,-1), 3),
                                 ])), Spacer(1, 9)])
+
+    if loose:
+        story.append(Paragraph('Losse items per container', heading))
+        by_container = {}
+        for item in loose:
+            name = labels[item['containerId']]['name'] if item['containerId'] else 'Zonder container'
+            by_container.setdefault((name,item['containerId']), []).append(item['name'])
+        for (name,_), items in sorted(by_container.items(), key=lambda entry: entry[0][0].casefold()):
+            story.append(Paragraph('<b>' + escape(name) + '</b>', body))
+            story.extend(Paragraph('•  ' + escape(item), body) for item in items)
+            story.append(Spacer(1, 8))
 
     def footer(canvas, document):
         canvas.setFont('Inventory', 8)

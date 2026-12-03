@@ -10,7 +10,7 @@ Kies **Starten** en daarna **Open webinterface**. Je kunt de inventaris ook via 
 
 ## Ruimtes en categorieën
 
-Via **Indeling** in de bovenbalk maak je ruimtes en categorieën aan. De namen zijn vrij te kiezen, bijvoorbeeld *Woonkamer* als ruimte of *Textiel* als categorie. Bij elke naam staat aan hoeveel dozen hij gekoppeld is.
+Via **Instellingen** in de bovenbalk maak je ruimtes en categorieën aan. De namen zijn vrij te kiezen, bijvoorbeeld *Woonkamer* als ruimte of *Textiel* als categorie. Bij elke naam staat aan hoeveel dozen hij gekoppeld is.
 
 Open een doos en kies **Indeling wijzigen**. Vink alle toepasselijke namen aan. Je mag beide groepen leeg laten. Je kunt in dit scherm ook een nieuwe naam typen en meteen **Koppelen**. Door een vinkje uit te zetten haal je die koppeling weg. Wijzigingen worden direct opgeslagen.
 
@@ -28,10 +28,18 @@ Items, doosnummers en koppelingen worden opgeslagen in SQLite op `/data/verhuisi
 
 ## Doel, breekbaar en primair
 
-Open een doos en kies één doel uit **Verkopen**, **Verhuizen**, **Weggeven**, **Weggooien** of **Twijfel**. Nieuwe dozen beginnen met **Twijfel** als dat doel bestaat, anders met het oudste beschikbare doel. Onder **Indeling → Doel** kun je doelen toevoegen, hernoemen en ongebruikte doelen verwijderen. Er blijft minstens één doel beschikbaar. Vink **Breekbaar** en **Primair** onafhankelijk aan. Primair duidt dozen aan die je als eerste wilt uitpakken. In het dozenoverzicht kun je op elk kenmerk filteren.
+Open een doos en kies één doel uit **Verkopen**, **Verhuizen**, **Weggeven**, **Weggooien** of **Twijfel**. Nieuwe dozen beginnen met **Twijfel** als dat doel bestaat, anders met het oudste beschikbare doel. Onder **Instellingen → Doel** kun je doelen toevoegen, hernoemen en ongebruikte doelen verwijderen. Er blijft minstens één doel beschikbaar. Vink **Breekbaar** en **Primair** onafhankelijk aan. Primair duidt dozen aan die je als eerste wilt uitpakken. In het dozenoverzicht kun je op elk kenmerk filteren.
 
 Bij de eerste update neemt de app bestaande categoriekoppelingen met de naam *Breekbaar* over als vinkje **Breekbaar**. *Primair* en *Eerst openen* worden overgenomen als **Primair**. Je oorspronkelijke categorieën blijven beschikbaar. Daarna beheer je de vinkjes apart.
 
 ## Printen of offline meenemen
 
 Kies **Overzicht opslaan (PDF)** voor de volledige inventaris, **Alle doosetiketten (PDF)** voor alle dozen op afzonderlijke vellen, of **Etiket van deze doos (PDF)** in een geopende doos. De app bewaart de bestanden in `/share/verhuisinventaris/` en vervangt een eerdere export met dezelfde naam. Via **Download PDF** kun je een kopie offline bewaren en vanuit Bestanden afdrukken.
+
+## Containers, losse items en indicatoren
+
+Maak onder **Instellingen → Containers** vrije namen aan, bijvoorbeeld *Rolkooi 1* of *Bestelbus*. Kies bij een doos één container of laat het veld op **Geen container** staan. De items in een doos reizen met de doos mee. Onder **Overzicht → Losse items** kun je ook een item rechtstreeks in een container plaatsen. Met **Wijzig** kun je het later verplaatsen, hernoemen of verwijderen.
+
+Onder **Instellingen → Indicatoren** kun je vinkjes toevoegen, hernoemen en verwijderen. Verwijderen wist na bevestiging ook de betreffende vinkjes op dozen. De upgrade neemt bestaande vinkjes voor Breekbaar en Primair over.
+
+Open een filter in **Overzicht** en vink een of meer waarden aan. Binnen een groep is één overeenkomst voldoende. Verschillende groepen moeten allemaal overeenkomen. Losse items zijn doorzoekbaar op naam en container. Doosgebonden filters tonen uitsluitend dozen. De volledige overzichts-PDF bevat ook alle losse items, gegroepeerd per container.
