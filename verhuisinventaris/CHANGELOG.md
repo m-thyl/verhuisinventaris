@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.2.0
+
+- Eigen doelen beheren, vrije doosnummers hergebruiken en PDF-overzichten en doosetiketten bewaren in de gedeelde map.
+
 ## 1.1.0
 
 - Eén doel per doos en aparte vinkjes voor Breekbaar en Primair.

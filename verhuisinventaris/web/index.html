@@ -27,7 +27,8 @@
       <div class="page-heading">
         <div><h1 id="boxes-title">Mijn dozen</h1><p class="subtitle" id="totals">Inventaris laden…</p></div>
         <div class="page-actions">
-          <a class="secondary pdf-link" href="./api/inventaris.pdf" target="_blank" rel="noopener">Volledige inventaris (PDF)</a>
+          <button type="button" class="secondary" data-export="overview">Overzicht opslaan (PDF)</button>
+          <button type="button" class="secondary" data-export="labels">Alle doosetiketten (PDF)</button>
           <button type="button" id="new-box" class="primary" disabled><span aria-hidden="true" class="plus">+</span>Doos toevoegen</button>
         </div>
       </div>
@@ -56,7 +57,7 @@
         <p class="subtitle">Koppel een ruimte of categorie aan zoveel dozen als je wilt.</p>
       </div></div>
       <div id="catalog" class="catalog-grid"></div>
-      <section class="catalog-panel goal-panel"><h2>Doel</h2><p class="hint">Kies in elke doos één doel.</p><div id="goal-list" class="tags"></div></section>
+      <section class="catalog-panel goal-panel"><h2>Doel</h2><p class="hint">Kies in elke doos één doel.</p><form class="add-form" id="goal-form"><input id="goal-name" required maxlength="80" aria-label="Nieuw doel" placeholder="Nieuw doel"><button type="submit" class="primary">Toevoegen</button></form><ul id="goal-list" class="name-list"></ul></section>
     </section>
     <p class="feedback" data-feedback role="status" hidden></p>
   </main>
@@ -83,6 +84,7 @@
       <p class="feedback" data-feedback role="status" hidden></p>
       <ul class="item-list" id="items"></ul>
       <p class="hint" id="no-items" hidden>Deze doos is nog leeg.</p>
+      <div><button type="button" class="secondary" data-export="box">Etiket van deze doos (PDF)</button></div>
       <div class="box-footer" id="empty-box-actions" hidden>
         <button type="button" class="quiet-danger" id="remove-box">Lege doos verwijderen</button>
       </div>

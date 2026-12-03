@@ -12,7 +12,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, Spacer, TableStyle
+from reportlab.platypus import PageBreak, LongTable, Paragraph, SimpleDocTemplate, Spacer, TableStyle
 
 
 def write_report(data, output):
@@ -26,7 +26,7 @@ def write_report(data, output):
     title = ParagraphStyle('title', parent=heading, fontSize=20, leading=27, spaceAfter=5)
     pdf = SimpleDocTemplate(output, pagesize=A4, leftMargin=16*mm, rightMargin=16*mm,
                             topMargin=14*mm, bottomMargin=18*mm, title='Verhuisinventaris')
-    boxes = sorted(data['boxes'], key=lambda box: box['id'])
+    boxes = sorted(data['boxes'], key=lambda box: box['number'])
     labels = {label['id']: label for label in data['labels']}
     created = datetime.now().astimezone().strftime('%d-%m-%Y %H:%M %Z')
     count = sum(len(box['items']) for box in boxes)
@@ -36,9 +36,14 @@ def write_report(data, output):
              Spacer(1, 12)]
     if not boxes:
         story.append(Paragraph('Er zijn nog geen dozen.', body))
-    for box in boxes:
+    if data.get('etiketten') and boxes:
+        story = []
+        heading.fontSize, heading.leading = 22, 27
+    for index, box in enumerate(boxes):
+        if index and data.get('etiketten'):
+            story.append(PageBreak())
         flags = [name for key, name in [('fragile', 'Breekbaar'), ('priority', 'Primair')] if box[key]]
-        rows = [[Paragraph(f"Doos {box['id']}  ·  {escape(box['goal'])}" +
+        rows = [[Paragraph(f"Doos {box['number']}  ·  {escape(box['goal'])}" +
                            ''.join('  ·  ' + name for name in flags), heading)]]
         attached = [labels[i] for i in box['labelIds']]
         for kind, caption in [('room', 'Ruimtes'), ('category', 'Categorieën')]:

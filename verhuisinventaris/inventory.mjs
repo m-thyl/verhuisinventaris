@@ -60,6 +60,11 @@ export class Inventory {
         name TEXT NOT NULL
       );
       CREATE INDEX IF NOT EXISTS by_box ON items(box_id, id);
+      CREATE TABLE IF NOT EXISTS numbering (
+        singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+        offset INTEGER NOT NULL CHECK (offset >= 0)
+      );
+      INSERT OR IGNORE INTO numbering VALUES (1, 0);
       CREATE TABLE IF NOT EXISTS changes (
         request_id TEXT NOT NULL UNIQUE,
         fingerprint TEXT NOT NULL,
@@ -82,12 +87,41 @@ export class Inventory {
         PRAGMA user_version = 1;
         COMMIT;`);
     }
+    this.migrateBoxNumbersAndGoals();
+  }
+
+  migrateBoxNumbersAndGoals() {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      if (this.db.prepare('PRAGMA user_version').get().user_version === 1) {
+        this.db.exec(`
+          CREATE TABLE purposes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE);
+          ALTER TABLE boxes ADD COLUMN number INTEGER;
+          ALTER TABLE boxes ADD COLUMN purpose_id INTEGER REFERENCES purposes(id);
+          UPDATE boxes SET number = id - (SELECT offset FROM numbering WHERE singleton = 1);
+          CREATE UNIQUE INDEX unique_box_number ON boxes(number);`);
+        const add = this.db.prepare('INSERT INTO purposes(name,name_key) VALUES (?,?)');
+        for (const name of goals) add.run(name,keyOf(name));
+        this.db.exec('UPDATE boxes SET purpose_id = (SELECT id FROM purposes WHERE name = boxes.goal); PRAGMA user_version = 2');
+      }
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  nextNumber() {
+    return this.db.prepare(`SELECT MIN(candidate) AS number FROM
+      (SELECT 1 AS candidate UNION ALL SELECT number + 1 FROM boxes)
+      WHERE NOT EXISTS (SELECT 1 FROM boxes WHERE number = candidate)`).get().number;
   }
 
   snapshot() {
-    const boxes = this.db.prepare('SELECT id, goal, fragile, priority FROM boxes ORDER BY id DESC').all()
-      .map(row => ({ id: row.id, goal: row.goal, fragile: Boolean(row.fragile),
-        priority: Boolean(row.priority), labelIds: [], items: [] }));
+    const purposes = this.db.prepare('SELECT id,name FROM purposes ORDER BY id').all();
+    const boxes = this.db.prepare(`SELECT boxes.id, number, purposes.name AS goal, fragile, priority
+      FROM boxes JOIN purposes ON purpose_id = purposes.id ORDER BY number DESC`).all()
+      .map(row => ({ ...row, fragile: Boolean(row.fragile), priority: Boolean(row.priority), labelIds: [], items: [] }));
     const byId = new Map(boxes.map(box => [box.id, box]));
     for (const { box_id, label_id } of this.db.prepare('SELECT * FROM box_labels ORDER BY label_id').iterate()) {
       byId.get(box_id).labelIds.push(label_id);
@@ -97,8 +131,7 @@ export class Inventory {
     }
     const labels = this.db.prepare('SELECT id, kind, name FROM labels ORDER BY id').all();
     const { revision } = this.db.prepare('SELECT COALESCE(MAX(rowid), 0) AS revision FROM changes').get();
-    const sequence = this.db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'boxes'").get();
-    return { boxes, labels, goals, revision, nextBoxNumber: (sequence?.seq || 0) + 1 };
+    return { boxes, labels, purposes, goals: purposes.map(p => p.name), revision, nextBoxNumber: this.nextNumber() };
   }
 
   // The change and its receipt commit together. A retried request returns the same result.
@@ -172,13 +205,40 @@ export class Inventory {
   apply(command) {
     const { boxId, labelId, itemId } = command;
     switch (command.type) {
-      case 'createBox':
-        return { id: Number(this.db.prepare('INSERT INTO boxes DEFAULT VALUES').run().lastInsertRowid) };
+      case 'createBox': {
+        const purpose = this.db.prepare("SELECT id FROM purposes ORDER BY (name_key = 'twijfel') DESC, id LIMIT 1").get();
+        const result = this.db.prepare('INSERT INTO boxes(number,purpose_id) VALUES (?,?)').run(this.nextNumber(),purpose.id);
+        return { id: Number(result.lastInsertRowid) };
+      }
+      case 'addGoal':
+      case 'renameGoal':
+      case 'removeGoal': {
+        if (command.type !== 'addGoal') {
+          const record = this.db.prepare('SELECT name FROM purposes WHERE id=?').get(validId(command.goalId));
+          if (!record) throw new InputError(404,'Dit doel bestaat niet meer.');
+          checkOriginal(record, command.expectedName);
+        }
+        if (command.type === 'removeGoal') {
+          if (this.db.prepare('SELECT 1 FROM boxes WHERE purpose_id=? LIMIT 1').get(command.goalId))
+            throw new InputError(409,'Kies eerst een ander doel voor de gekoppelde dozen.');
+          if (this.db.prepare('SELECT COUNT(*) AS n FROM purposes').get().n === 1)
+            throw new InputError(409,'Er moet minstens één doel overblijven.');
+          this.db.prepare('DELETE FROM purposes WHERE id=?').run(command.goalId);
+          return {};
+        }
+        const name = nameOf(command.name,80);
+        const key = keyOf(name);
+        if (this.db.prepare('SELECT 1 FROM purposes WHERE name_key=? AND id<>?').get(key,command.goalId || 0))
+          throw new InputError(409,'Dit doel bestaat al.');
+        if (command.type === 'addGoal') this.db.prepare('INSERT INTO purposes(name,name_key) VALUES (?,?)').run(name,key);
+        else this.db.prepare('UPDATE purposes SET name=?,name_key=? WHERE id=?').run(name,key,command.goalId);
+        return {};
+      }
       case 'setBoxProperty': {
         this.box(boxId);
         const { field, value } = command;
-        if (field === 'goal' && goals.includes(value)) {
-          this.db.prepare('UPDATE boxes SET goal = ? WHERE id = ?').run(value, boxId);
+        if (field === 'goal' && typeof value === 'string' && this.db.prepare('SELECT 1 FROM purposes WHERE name=?').get(value)) {
+          this.db.prepare('UPDATE boxes SET purpose_id = (SELECT id FROM purposes WHERE name=?) WHERE id = ?').run(value, boxId);
         } else if (['fragile', 'priority'].includes(field) && typeof value === 'boolean') {
           const sql = field === 'fragile' ? 'UPDATE boxes SET fragile = ? WHERE id = ?'
             : 'UPDATE boxes SET priority = ? WHERE id = ?';

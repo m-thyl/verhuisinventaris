@@ -4,9 +4,9 @@ Kies **Starten** en daarna **Open webinterface**. Je kunt de inventaris ook via 
 
 ## Dozen inpakken
 
-- Kies **Doos toevoegen**. De eerste doos krijgt nummer 1. Elke volgende doos krijgt een hoger nummer. Het nummer blijft bij de doos als je items of de indeling wijzigt.
+- Kies **Doos toevoegen**. De eerste doos krijgt nummer 1. Elke nieuwe doos krijgt het laagste vrije nummer. Het nummer blijft bij de doos als je items of de indeling wijzigt.
 - Typ de naam van een item en druk op **Enter** of **Toevoegen**. Herhaal dit voor ieder volgend item. Met **Wijzig** naast een item kun je de naam corrigeren of het item verwijderen.
-- Een lege doos kun je verwijderen. Haar nummer blijft gereserveerd, ook na een herstart.
+- Een lege doos kun je verwijderen. Haar nummer komt weer vrij.
 
 ## Ruimtes en categorieën
 
@@ -28,19 +28,10 @@ Items, doosnummers en koppelingen worden opgeslagen in SQLite op `/data/verhuisi
 
 ## Doel, breekbaar en primair
 
-Open een doos en kies één doel uit **Verkopen**, **Verhuizen**, **Weggeven**, **Weggooien** of **Twijfel**. Nieuwe en bestaande dozen beginnen met **Twijfel**. Vink **Breekbaar** en **Primair** onafhankelijk aan. Primair duidt dozen aan die je als eerste wilt uitpakken. In het dozenoverzicht kun je op elk kenmerk filteren.
+Open een doos en kies één doel uit **Verkopen**, **Verhuizen**, **Weggeven**, **Weggooien** of **Twijfel**. Nieuwe dozen beginnen met **Twijfel** als dat doel bestaat, anders met het oudste beschikbare doel. Onder **Indeling → Doel** kun je doelen toevoegen, hernoemen en ongebruikte doelen verwijderen. Er blijft minstens één doel beschikbaar. Vink **Breekbaar** en **Primair** onafhankelijk aan. Primair duidt dozen aan die je als eerste wilt uitpakken. In het dozenoverzicht kun je op elk kenmerk filteren.
 
 Bij de eerste update neemt de app bestaande categoriekoppelingen met de naam *Breekbaar* over als vinkje **Breekbaar**. *Primair* en *Eerst openen* worden overgenomen als **Primair**. Je oorspronkelijke categorieën blijven beschikbaar. Daarna beheer je de vinkjes apart.
 
 ## Printen of offline meenemen
 
-Kies op **Dozen** de knop **Volledige inventaris (PDF)**. De PDF bevat alle dozen op nummer, hun doel, aangevinkte kenmerken, gekoppelde ruimtes, categorieën en alle items. Zoekopdrachten en filters op het scherm hebben geen invloed op de PDF.
-
-Op de iPhone kun je in Safari via **Deel → Druk af** printen of via **Deel → Bewaar in Bestanden → Op mijn iPhone** een offline exemplaar bewaren. Sla de PDF op terwijl je nog toegang tot Home Assistant hebt. Maak na wijzigingen een nieuwe PDF als je een actueel exemplaar wilt.
-
-## Update vanaf iPhone installeren
-
-1. Bewaar het pakket in de app Bestanden, tik op de ZIP en open de uitgepakte map.
-2. Open in Safari de GitHub-repository die al aan Home Assistant is gekoppeld. Ga naar de map `verhuisinventaris/web` en kies **Add file → Upload files → choose your files**. Selecteer in Bestanden de drie bestanden uit de gelijknamige map van de update en kies **Commit changes** op de standaardbranch.
-3. Ga op GitHub één niveau terug naar `verhuisinventaris`. Upload uit de gelijknamige map van het pakket deze zeven bestanden samen: `CHANGELOG.md`, `DOCS.md`, `Dockerfile`, `config.yaml`, `inventory.mjs`, `print_inventory.py` en `server.mjs`. Bevestig met **Commit changes** op dezelfde branch.
-4. Open in Home Assistant **Instellingen → Apps → App installeren → ⋮ → Controleren op updates**. Open vervolgens de bestaande app **Verhuisinventaris** en kies **Bijwerken** voor versie **1.1.0**. Je inventaris staat lokaal in de gegevensmap van de installatie.
+Kies **Overzicht opslaan (PDF)** voor de volledige inventaris, **Alle doosetiketten (PDF)** voor alle dozen op afzonderlijke vellen, of **Etiket van deze doos (PDF)** in een geopende doos. De app bewaart de bestanden in `/share/verhuisinventaris/` en vervangt een eerdere export met dezelfde naam. Via **Download PDF** kun je een kopie offline bewaren en vanuit Bestanden afdrukken.

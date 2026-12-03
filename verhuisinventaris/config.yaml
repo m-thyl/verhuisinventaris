@@ -1,5 +1,5 @@
 name: Verhuisinventaris
-version: "1.1.0"
+version: "1.2.0"
 slug: verhuisinventaris
 description: Nummer je verhuisdozen, noteer de inhoud en zoek je spullen terug.
 arch:
@@ -14,3 +14,6 @@ panel_title: Verhuisinventaris
 backup: cold
 options: {}
 schema: {}
+map:
+  - type: share
+    read_only: false

@@ -56,13 +56,20 @@ function accept(next) {
   $('new-box').disabled = false;
   $('totals').textContent = boxCount(inventory.boxes.length) + ' · ' +
     itemCount(inventory.boxes.reduce((count, box) => count + box.items.length, 0));
-  if (!$('box-goal').options.length) {
-    for (const goal of next.goals) {
-      $('box-goal').add(new Option(goal, goal));
-      $('goal-filter').add(new Option(goal, goal));
-      $('goal-list').append(el('span', 'tag goal', goal));
-    }
+  const selectedGoal = $('goal-filter').value;
+  $('box-goal').replaceChildren();
+  $('goal-filter').replaceChildren(new Option('Alle doelen',''));
+  $('goal-list').replaceChildren();
+  for (const goal of next.purposes) {
+    $('box-goal').add(new Option(goal.name,goal.name));
+    $('goal-filter').add(new Option(goal.name,goal.name));
+    const row = el('li','name-row');
+    const count = next.boxes.filter(box => box.goal === goal.name).length;
+    row.append(el('span','row-name',goal.name + ' · ' + boxCount(count)),
+      button('Wijzig','text-button',()=>openEdit('goal',goal),goal.name + ' wijzigen'));
+    $('goal-list').append(row);
   }
+  if (next.goals.includes(selectedGoal)) $('goal-filter').value = selectedGoal;
   renderFilters();
   renderCards();
   for (const group of groups.filter(group => !group.inBox)) renderGroup(group);
@@ -159,14 +166,14 @@ function highlight(name, query) {
 }
 
 function boxCard(box, matching, query) {
-  const card = button('', 'box-card', () => openBox(box.id), 'Doos ' + box.id + ' openen');
+  const card = button('', 'box-card', () => openBox(box.id), 'Doos ' + box.number + ' openen');
   card.dataset.box = String(box.id);
   const contentsId = 'preview-' + box.id;
   card.setAttribute('aria-describedby', contentsId);
   const top = el('span', 'card-top');
   const arrow = el('span', 'card-arrow', '↗');
   arrow.setAttribute('aria-hidden', 'true');
-  top.append(el('span', 'card-title', 'Doos ' + box.id), arrow);
+  top.append(el('span', 'card-title', 'Doos ' + box.number), arrow);
   card.append(top);
   if (matching) {
     const list = el('span', 'match-list');
@@ -193,6 +200,10 @@ function boxCard(box, matching, query) {
     card.append(bottom);
   }
   return card;
+}
+
+function displayedNumber(id) {
+  return inventory.boxes.find(box => box.id === id)?.number;
 }
 
 function emptyState(filtered) {
@@ -269,7 +280,7 @@ function mountGroup(kind, inBox) {
     if (!result || (inBox && currentBoxId !== boxId)) return;
     if (input.value.trim() === name) input.value = '';
     const savedName = labelsById.get(result.id)?.name || name;
-    feedback(inBox ? savedName + ' gekoppeld aan doos ' + boxId + '.' : savedName + ' toegevoegd.');
+    feedback(inBox ? savedName + ' gekoppeld aan doos ' + displayedNumber(boxId) + '.' : savedName + ' toegevoegd.');
     input.focus({ preventScroll: true });
   });
   panel.append(heading, ...(inBox ? [list, empty, form] : [form, list, empty]));
@@ -311,6 +322,8 @@ function renderGroup(group, box) {
 function openBox(id, packing = false) {
   currentBoxId = id;
   linksOpen = false;
+  const oldPdf = $('box-dialog').querySelector('.saved-pdf');
+  if (oldPdf) { URL.revokeObjectURL(oldPdf.href); oldPdf.remove(); }
   $('item-name').value = '';
   for (const group of groups.filter(group => group.inBox)) group.input.value = '';
   $('box-dialog').querySelector('[data-feedback]').hidden = true;
@@ -331,7 +344,7 @@ function renderBox() {
   $('box-goal').value = box.goal;
   $('box-fragile').checked = box.fragile;
   $('box-priority').checked = box.priority;
-  $('box-title').textContent = 'Doos ' + box.id;
+  $('box-title').textContent = 'Doos ' + box.number;
   $('toggle-links').textContent = linksOpen ? 'Klaar' : 'Indeling wijzigen';
   $('toggle-links').setAttribute('aria-expanded', String(linksOpen));
   $('link-editor').hidden = !linksOpen;
@@ -350,7 +363,7 @@ function renderBox() {
 }
 
 function openEdit(kind, record) {
-  const word = kind === 'item' ? 'Item' : kind === 'box' ? 'Doos' : kinds[kind].single;
+  const word = kind === 'item' ? 'Item' : kind === 'box' ? 'Doos' : kind === 'goal' ? 'Doel' : kinds[kind].single;
   editTarget = { kind, id: record.id, name: record.name, word, removing: false };
   $('edit-title').textContent = word + ' wijzigen';
   $('edit-name').value = record.name || '';
@@ -358,7 +371,7 @@ function openEdit(kind, record) {
   $('edit-name').disabled = false;
   $('edit-fields').hidden = false;
   $('confirmation').hidden = true;
-  $('edit-remove').hidden = kind in kinds && Boolean(useCounts.get(record.id));
+  $('edit-remove').hidden = kind === 'goal' ? inventory.purposes.length < 2 || inventory.boxes.some(box => box.goal === record.name) : kind in kinds && Boolean(useCounts.get(record.id));
   $('save-edit').textContent = 'Opslaan';
   $('save-edit').className = 'primary';
   $('edit-dialog').querySelector('[data-feedback]').hidden = true;
@@ -373,8 +386,8 @@ function confirmRemoval() {
   const { kind, id, word, name } = editTarget;
   $('edit-title').textContent = word + ' verwijderen?';
   $('confirmation').textContent = kind === 'box'
-    ? 'Doos ' + id + ' is leeg. Het nummer blijft gereserveerd.'
-    : 'Wil je ‘' + name + '’ verwijderen' + (kind === 'item' ? ' uit doos ' + currentBoxId : ' uit de indeling') + '?';
+    ? 'Doos ' + displayedNumber(id) + ' is leeg. Het nummer komt weer vrij.'
+    : 'Wil je ‘' + name + '’ verwijderen' + (kind === 'item' ? ' uit doos ' + displayedNumber(currentBoxId) : ' uit de indeling') + '?';
   $('confirmation').hidden = false;
   $('edit-fields').hidden = true;
   $('edit-name').disabled = true;
@@ -389,6 +402,7 @@ $('edit-form').addEventListener('submit', async event => {
   const { kind, id, name, removing } = editTarget;
   let command;
   if (kind === 'box') command = { type: 'removeBox', boxId: id };
+  else if (kind === 'goal') command = {type: removing ? 'removeGoal' : 'renameGoal', goalId:id, expectedName:name, name:$('edit-name').value.trim()};
   else {
     const item = kind === 'item';
     command = { type: (removing ? 'remove' : 'rename') + (item ? 'Item' : 'Label'), expectedName: name };
@@ -410,7 +424,7 @@ $('item-form').addEventListener('submit', async event => {
   const result = await change({ type: 'addItem', boxId, name });
   if (!result || currentBoxId !== boxId) return;
   if (input.value.trim() === name) input.value = '';
-  feedback('‘' + name + '’ toegevoegd aan doos ' + boxId + '.');
+  feedback('‘' + name + '’ toegevoegd aan doos ' + displayedNumber(boxId) + '.');
   input.focus({ preventScroll: true });
 });
 
@@ -459,3 +473,31 @@ for (const kind of Object.keys(kinds)) {
   mountGroup(kind, true);
 }
 refresh();
+
+$('goal-form').addEventListener('submit',async event => {
+  event.preventDefault();
+  if (await change({type:'addGoal',name:$('goal-name').value})) $('goal-name').value='';
+});
+
+for (const control of document.querySelectorAll('[data-export]')) {
+  control.addEventListener('click',async () => {
+    control.disabled = true;
+    const exportBox = currentBoxId;
+    const previous = control.parentElement.querySelector('.saved-pdf');
+    if (previous) { URL.revokeObjectURL(previous.href); previous.remove(); }
+    try {
+      const mode = control.dataset.export;
+      const response = await fetch('./api/export',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({mode,boxId:currentBoxId})});
+      if (!response.ok) throw new Error();
+      const filename = response.headers.get('Content-Disposition').split('"')[1];
+      const link = el('a','secondary saved-pdf','Download PDF');
+      link.href = URL.createObjectURL(await response.blob());
+      link.download = filename;
+      if (mode === 'box' && currentBoxId !== exportBox) { URL.revokeObjectURL(link.href); return; }
+      control.after(link);
+      feedback('Opgeslagen in /share/verhuisinventaris/' + filename);
+    } catch { feedback('PDF opslaan mislukt. Controleer het logboek van de app.',true); }
+    finally { control.disabled = false; }
+  });
+}

@@ -1,3 +1,5 @@
+import { chmod, mkdir, writeFile, rename, rm } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
@@ -46,7 +48,7 @@ async function readJson(request) {
   }
 }
 
-export function createInventoryServer(inventory, ingressPeer = '172.30.32.2') {
+export function createInventoryServer(inventory, ingressPeer = '172.30.32.2', exportDir = '/share/verhuisinventaris') {
   return createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (request, response) => {
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -73,6 +75,30 @@ export function createInventoryServer(inventory, ingressPeer = '172.30.32.2') {
           return response.end(request.method === 'HEAD' ? undefined : bytes);
         }
         if (path === '/api/inventory') return json(response, 200, inventory.snapshot());
+      }
+      if (request.method === 'POST' && path === '/api/export') {
+        const {mode,boxId} = await readJson(request);
+        if (!['overview','labels','box'].includes(mode)) throw new InputError(400,'Ongeldige export.');
+        const data = inventory.snapshot();
+        if (mode === 'box') {
+          data.boxes = data.boxes.filter(box => box.id === boxId);
+          if (!data.boxes.length) throw new InputError(404,'Deze doos bestaat niet meer.');
+        }
+        data.etiketten = mode !== 'overview';
+        const filename = mode === 'box' ? 'doos-' + data.boxes[0].number + '.pdf' :
+          mode === 'labels' ? 'doosetiketten.pdf' : 'verhuisinventaris.pdf';
+        const bytes = await printInventory(data);
+        const dir = exportDir;
+        const created = await mkdir(dir,{recursive:true});
+        if (created) await chmod(dir,0o755);
+        const tmp = dir + '/.' + randomUUID();
+        try {
+          await writeFile(tmp,bytes,{mode:0o644});
+          await chmod(tmp,0o644);
+          await rename(tmp,dir + '/' + filename);
+        } finally { await rm(tmp,{force:true}); }
+        response.writeHead(200,{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="'+filename+'"'});
+        return response.end(bytes);
       }
       if (request.method === 'POST' && path === '/api/change') {
         const { requestId, command } = await readJson(request);
